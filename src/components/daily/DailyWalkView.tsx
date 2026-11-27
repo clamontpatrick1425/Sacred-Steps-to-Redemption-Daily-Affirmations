@@ -29,19 +29,22 @@ import { LeadMagnetModal } from '../lead/LeadMagnetModal';
 import { MilestoneCelebrationModal } from './MilestoneCelebrationModal';
 import { JournalUpsellModal } from '../journals/JournalUpsellModal';
 import { ShareGraphicModal } from './ShareGraphicModal';
+import { WeeklyPodcastSection } from '../podcast/WeeklyPodcastSection';
 
 interface DailyWalkViewProps {
   currentDayNumber: number;
   onSelectDay: (day: number) => void;
   graceActive: boolean;
   onDismissGrace: () => void;
+  onOpenSanctuary?: () => void;
 }
 
 export const DailyWalkView: React.FC<DailyWalkViewProps> = ({
   currentDayNumber,
   onSelectDay,
   graceActive,
-  onDismissGrace
+  onDismissGrace,
+  onOpenSanctuary
 }) => {
   const day: DayEntry = getDayByNumber(currentDayNumber);
   const week: WeekData = getWeekForDay(currentDayNumber);
@@ -416,6 +419,13 @@ export const DailyWalkView: React.FC<DailyWalkViewProps> = ({
                 />
               </div>
             )}
+
+            {/* Lightweight Weekly Podcast Card for This Week's Theme */}
+            <WeeklyPodcastSection
+              weekNumber={week.weekNumber}
+              variant="compact"
+              onOpenSanctuary={onOpenSanctuary}
+            />
           </>
         )}
       </div>

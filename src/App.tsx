@@ -12,6 +12,7 @@ import { sacredAudio } from './services/audioService';
 import { MobileHeader } from './components/layout/MobileHeader';
 import { BottomTabBar } from './components/layout/BottomTabBar';
 import { DailyWalkView } from './components/daily/DailyWalkView';
+import { PrayerView } from './components/prayer/PrayerView';
 import { LibraryView } from './components/library/LibraryView';
 import { SacredSanctuary } from './components/sanctuary/SacredSanctuary';
 import { SpecialFeaturesView } from './components/features/SpecialFeaturesView';
@@ -86,7 +87,15 @@ export default function App() {
               storageService.setGraceMode(false);
               setWalkStats(storageService.getWalkStats());
             }}
+            onOpenSanctuary={() => {
+              setActiveTab('sanctuary');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
+        )}
+
+        {activeTab === 'prayer' && (
+          <PrayerView currentDayNumber={currentDayNumber} />
         )}
 
         {activeTab === 'library' && (
@@ -94,7 +103,10 @@ export default function App() {
         )}
 
         {activeTab === 'sanctuary' && (
-          <SacredSanctuary />
+          <SacredSanctuary
+            currentDayNumber={currentDayNumber}
+            onSelectDay={handleSelectDay}
+          />
         )}
 
         {activeTab === 'features' && (

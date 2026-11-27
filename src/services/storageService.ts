@@ -1,4 +1,4 @@
-import { PrayerItem, GratitudeEntry } from '../types';
+import { PrayerItem, GratitudeEntry, DailyPrayerFocus } from '../types';
 
 const STORAGE_KEYS = {
   JOURNAL_ENTRIES: 'sacred_steps_journal_entries',
@@ -7,6 +7,9 @@ const STORAGE_KEYS = {
   MEMORIZED_VERSES: 'sacred_steps_memorized_verses',
   GRATITUDE_ITEMS: 'sacred_steps_gratitude_items',
   PRAYERS: 'sacred_steps_prayers',
+  DAILY_PRAYER_FOCUS: 'sacred_steps_daily_prayer_focus',
+  PRAYER_FOCUS_VISIBLE: 'sacred_steps_prayer_focus_visible',
+  LISTENED_PODCASTS: 'sacred_steps_listened_podcasts',
   WALK_STATS: 'sacred_steps_walk_stats',
   ACTIVE_DAY: 'sacred_steps_active_day',
   GRACE_MODE: 'sacred_steps_grace_mode'
@@ -24,7 +27,7 @@ const DEFAULT_PRAYERS: PrayerItem[] = [
   {
     id: 'p1',
     date: '2026-09-20',
-    request: 'For total renewal of the mind and peace over racing thoughts during the 3pm slump.',
+    request: 'For total renewal of my mind and quiet peace over racing thoughts during the 3pm slump.',
     category: 'Peace',
     isAnswered: true,
     testimony: 'God met me with His still presence. Took a quiet walk and repeated Week 35, Day 1.',
@@ -33,15 +36,22 @@ const DEFAULT_PRAYERS: PrayerItem[] = [
   {
     id: 'p2',
     date: '2026-09-24',
-    request: 'Humility and gentle words for upcoming amends conversation with my brother.',
-    category: 'Relationships',
+    request: 'Humility, patience, and gentle words for upcoming amends conversation with my brother.',
+    category: 'Family',
     isAnswered: false
   },
   {
     id: 'p3',
     date: '2026-09-25',
-    request: 'Deliverance from old coping triggers and gratitude for new morning mercies.',
-    category: 'Sobriety',
+    request: 'Steady grace in my recovery when old coping triggers surface, and gratitude for new morning mercies.',
+    category: 'Recovery',
+    isAnswered: false
+  },
+  {
+    id: 'p4',
+    date: '2026-09-26',
+    request: 'Deep healing for the wounds beneath the old habits, one honest step at a time.',
+    category: 'Healing',
     isAnswered: false
   }
 ];
@@ -301,6 +311,100 @@ export const storageService = {
     }
   },
 
+  // Optional Daily Prayer Focus
+  getDailyPrayerFocus(): DailyPrayerFocus | null {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.DAILY_PRAYER_FOCUS);
+      return data ? JSON.parse(data) : null;
+    } catch {
+      return null;
+    }
+  },
+
+  saveDailyPrayerFocus(focus: DailyPrayerFocus) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.DAILY_PRAYER_FOCUS, JSON.stringify(focus));
+      localStorage.setItem(STORAGE_KEYS.PRAYER_FOCUS_VISIBLE, 'true');
+    } catch (e) {
+      console.error(e);
+    }
+  },
+
+  clearDailyPrayerFocus() {
+    try {
+      localStorage.removeItem(STORAGE_KEYS.DAILY_PRAYER_FOCUS);
+    } catch (e) {
+      console.error(e);
+    }
+  },
+
+  getPrayerFocusVisible(): boolean {
+    try {
+      const val = localStorage.getItem(STORAGE_KEYS.PRAYER_FOCUS_VISIBLE);
+      return val === null ? true : val === 'true';
+    } catch {
+      return true;
+    }
+  },
+
+  setPrayerFocusVisible(visible: boolean) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.PRAYER_FOCUS_VISIBLE, visible ? 'true' : 'false');
+    } catch (e) {
+      console.error(e);
+    }
+  },
+
+  // Listened Weekly Podcast Episodes
+  getListenedPodcastWeeks(): number[] {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.LISTENED_PODCASTS);
+      if (data) {
+        const parsed = JSON.parse(data);
+        if (Array.isArray(parsed)) {
+          return Array.from(new Set(parsed.map(Number).filter(n => !isNaN(n) && n >= 1 && n <= 52)));
+        }
+      }
+      return [];
+    } catch {
+      return [];
+    }
+  },
+
+  markPodcastWeekListened(weekNumber: number): number[] {
+    try {
+      const current = this.getListenedPodcastWeeks();
+      if (!current.includes(weekNumber)) {
+        current.push(weekNumber);
+      }
+      const unique = Array.from(new Set(current));
+      localStorage.setItem(STORAGE_KEYS.LISTENED_PODCASTS, JSON.stringify(unique));
+      return unique;
+    } catch {
+      return [];
+    }
+  },
+
+  toggleListenedPodcastWeek(weekNumber: number): boolean {
+    try {
+      const current = this.getListenedPodcastWeeks();
+      const idx = current.indexOf(weekNumber);
+      let isListened = false;
+      if (idx > -1) {
+        current.splice(idx, 1);
+        isListened = false;
+      } else {
+        current.push(weekNumber);
+        isListened = true;
+      }
+      const unique = Array.from(new Set(current));
+      localStorage.setItem(STORAGE_KEYS.LISTENED_PODCASTS, JSON.stringify(unique));
+      return isListened;
+    } catch {
+      return false;
+    }
+  },
+
   // Backup & Restore
   exportBackup(): string {
     const backupData = {
@@ -313,6 +417,9 @@ export const storageService = {
       memorizedVerses: this.getMemorizedVerses(),
       gratitudeEntries: this.getGratitudeEntries(),
       prayers: this.getPrayers(),
+      dailyPrayerFocus: this.getDailyPrayerFocus(),
+      prayerFocusVisible: this.getPrayerFocusVisible(),
+      listenedPodcasts: this.getListenedPodcastWeeks(),
       walkStats: this.getWalkStats()
     };
     return JSON.stringify(backupData, null, 2);
@@ -342,6 +449,15 @@ export const storageService = {
       if (Array.isArray(data.prayers)) {
         localStorage.setItem(STORAGE_KEYS.PRAYERS, JSON.stringify(data.prayers));
       }
+      if (data.dailyPrayerFocus) {
+        localStorage.setItem(STORAGE_KEYS.DAILY_PRAYER_FOCUS, JSON.stringify(data.dailyPrayerFocus));
+      }
+      if (typeof data.prayerFocusVisible === 'boolean') {
+        localStorage.setItem(STORAGE_KEYS.PRAYER_FOCUS_VISIBLE, data.prayerFocusVisible ? 'true' : 'false');
+      }
+      if (Array.isArray(data.listenedPodcasts)) {
+        localStorage.setItem(STORAGE_KEYS.LISTENED_PODCASTS, JSON.stringify(data.listenedPodcasts));
+      }
       if (data.walkStats) {
         localStorage.setItem(STORAGE_KEYS.WALK_STATS, JSON.stringify(data.walkStats));
       }
@@ -362,6 +478,9 @@ export const storageService = {
       localStorage.removeItem(STORAGE_KEYS.MEMORIZED_VERSES);
       localStorage.removeItem(STORAGE_KEYS.GRATITUDE_ITEMS);
       localStorage.removeItem(STORAGE_KEYS.PRAYERS);
+      localStorage.removeItem(STORAGE_KEYS.DAILY_PRAYER_FOCUS);
+      localStorage.removeItem(STORAGE_KEYS.PRAYER_FOCUS_VISIBLE);
+      localStorage.removeItem(STORAGE_KEYS.LISTENED_PODCASTS);
       localStorage.removeItem(STORAGE_KEYS.WALK_STATS);
       localStorage.removeItem(STORAGE_KEYS.GRACE_MODE);
     } catch (e) {

@@ -1,8 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { Volume2, VolumeX, Play, Pause, RotateCcw, Sparkles, Wind, Sliders } from 'lucide-react';
+import { Volume2, VolumeX, Play, Pause, RotateCcw, Sparkles, Wind } from 'lucide-react';
 import { sacredAudio } from '../../services/audioService';
+import { getWeekForDay } from '../../data/weeksData';
+import { WeeklyPodcastSection } from '../podcast/WeeklyPodcastSection';
 
-export const SacredSanctuary: React.FC = () => {
+interface SacredSanctuaryProps {
+  currentDayNumber?: number;
+  onSelectDay?: (dayNumber: number) => void;
+}
+
+export const SacredSanctuary: React.FC<SacredSanctuaryProps> = ({
+  currentDayNumber = 1,
+  onSelectDay
+}) => {
+  const activeWeek = getWeekForDay(currentDayNumber);
   const [isPlaying, setIsPlaying] = useState<boolean>(sacredAudio.isPlaying());
   const [currentPreset, setCurrentPreset] = useState<string>(sacredAudio.getCurrentPreset());
   const [volume, setVolume] = useState<number>(sacredAudio.getVolume());
@@ -138,6 +149,13 @@ export const SacredSanctuary: React.FC = () => {
       </div>
 
       <div className="max-w-xl mx-auto px-4 mt-5 space-y-6">
+        {/* Weekly Podcast Section based on active Weekly Theme */}
+        <WeeklyPodcastSection
+          weekNumber={activeWeek.weekNumber}
+          variant="full"
+          onSelectDay={onSelectDay}
+        />
+
         {/* Sacred Breathwork Section */}
         <section className="bg-white border border-[#D4AF37]/30 rounded-2xl p-6 shadow-xs text-center">
           <div className="flex items-center justify-center gap-2 mb-2">

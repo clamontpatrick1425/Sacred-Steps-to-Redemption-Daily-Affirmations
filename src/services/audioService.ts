@@ -227,14 +227,28 @@ class SacredAudioService {
     });
   }
 
+  private segmentQueue: string[] = [];
+  private segmentSessionId: number = 0;
+
+  private selectPreferredVoice(): SpeechSynthesisVoice | undefined {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return undefined;
+    const voices = window.speechSynthesis.getVoices();
+    return voices.find(v =>
+      (v.name.includes('Natural') || v.name.includes('Serena') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Daniel')) &&
+      v.lang.startsWith('en')
+    );
+  }
+
   // Spoken Devotional using SpeechSynthesis
   public speakDevotional(
     text: string,
     onStart?: () => void,
-    onEnd?: () => void
+    onEnd?: () => void,
+    onUnsupported?: () => void
   ) {
-    if (!('speechSynthesis' in window)) {
-      alert('Speech synthesis is not supported on this browser.');
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      if (onUnsupported) onUnsupported();
+      if (onEnd) onEnd();
       return;
     }
 
@@ -244,12 +258,7 @@ class SacredAudioService {
     utterance.rate = 0.88; // Gentle, reverent pace
     utterance.pitch = 0.95;
 
-    // Pick a natural English voice if available
-    const voices = window.speechSynthesis.getVoices();
-    const preferredVoice = voices.find(v =>
-      (v.name.includes('Natural') || v.name.includes('Serena') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Daniel')) &&
-      v.lang.startsWith('en')
-    );
+    const preferredVoice = this.selectPreferredVoice();
     if (preferredVoice) {
       utterance.voice = preferredVoice;
     }
@@ -275,8 +284,88 @@ class SacredAudioService {
     window.speechSynthesis.speak(utterance);
   }
 
+  // Multi-chapter narration for Weekly Podcast episodes
+  public speakSegments(
+    segments: string[],
+    options: {
+      startIndex?: number;
+      rate?: number;
+      onSegmentChange?: (index: number) => void;
+      onStart?: () => void;
+      onEnd?: () => void;
+      onUnsupported?: () => void;
+    } = {}
+  ) {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      if (options.onUnsupported) options.onUnsupported();
+      if (options.onEnd) options.onEnd();
+      return;
+    }
+
+    if (!segments.length) {
+      if (options.onEnd) options.onEnd();
+      return;
+    }
+
+    this.stopSpeaking();
+    const sessionId = ++this.segmentSessionId;
+    this.segmentQueue = segments;
+
+    const startIdx = Math.max(0, Math.min(segments.length - 1, options.startIndex ?? 0));
+    const rate = options.rate ?? 0.92;
+    const preferredVoice = this.selectPreferredVoice();
+    let startedNotified = false;
+
+    const speakNext = (idx: number) => {
+      if (sessionId !== this.segmentSessionId) return;
+      if (idx >= this.segmentQueue.length) {
+        this.isSpeaking = false;
+        this.currentUtterance = null;
+        if (options.onEnd) options.onEnd();
+        return;
+      }
+
+      if (options.onSegmentChange) options.onSegmentChange(idx);
+
+      const utterance = new SpeechSynthesisUtterance(this.segmentQueue[idx]);
+      utterance.rate = rate;
+      utterance.pitch = 0.96;
+      if (preferredVoice) {
+        utterance.voice = preferredVoice;
+      }
+
+      utterance.onstart = () => {
+        if (sessionId !== this.segmentSessionId) return;
+        this.isSpeaking = true;
+        if (!startedNotified) {
+          startedNotified = true;
+          if (options.onStart) options.onStart();
+        }
+      };
+
+      utterance.onend = () => {
+        if (sessionId !== this.segmentSessionId) return;
+        speakNext(idx + 1);
+      };
+
+      utterance.onerror = () => {
+        if (sessionId !== this.segmentSessionId) return;
+        this.isSpeaking = false;
+        this.currentUtterance = null;
+        if (options.onEnd) options.onEnd();
+      };
+
+      this.currentUtterance = utterance;
+      window.speechSynthesis.speak(utterance);
+    };
+
+    speakNext(startIdx);
+  }
+
   public stopSpeaking() {
-    if ('speechSynthesis' in window) {
+    this.segmentSessionId += 1;
+    this.segmentQueue = [];
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
     this.isSpeaking = false;

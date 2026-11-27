@@ -37,7 +37,7 @@ export const SpecialFeaturesView: React.FC = () => {
   // Prayer state
   const [prayers, setPrayers] = useState<PrayerItem[]>([]);
   const [newPrayerRequest, setNewPrayerRequest] = useState<string>('');
-  const [newPrayerCategory, setNewPrayerCategory] = useState<PrayerItem['category']>('Sobriety');
+  const [newPrayerCategory, setNewPrayerCategory] = useState<PrayerItem['category']>('Recovery');
   const [showAddPrayer, setShowAddPrayer] = useState<boolean>(false);
   const [answeringPrayerId, setAnsweringPrayerId] = useState<string | null>(null);
   const [testimonyText, setTestimonyText] = useState<string>('');
@@ -425,12 +425,12 @@ export const SpecialFeaturesView: React.FC = () => {
                     onChange={(e) => setNewPrayerCategory(e.target.value as PrayerItem['category'])}
                     className="text-xs px-3 py-2 rounded-xl border border-[#D4AF37]/30 bg-[#F9F6F0] text-[#1C2A39]"
                   >
-                    <option value="Sobriety">Sobriety</option>
                     <option value="Healing">Healing</option>
-                    <option value="Relationships">Relationships</option>
-                    <option value="Courage">Courage</option>
-                    <option value="Peace">Peace</option>
+                    <option value="Family">Family</option>
+                    <option value="Recovery">Recovery</option>
                     <option value="Gratitude">Gratitude</option>
+                    <option value="Peace">Peace</option>
+                    <option value="Courage">Courage</option>
                   </select>
                   <button
                     type="submit"

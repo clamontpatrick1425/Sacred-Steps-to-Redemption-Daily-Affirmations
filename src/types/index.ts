@@ -37,14 +37,35 @@ export interface JournalRecord {
   timestamp: number;
 }
 
+export type PrayerCategory =
+  | 'Healing'
+  | 'Family'
+  | 'Recovery'
+  | 'Gratitude'
+  | 'Peace'
+  | 'Courage'
+  | 'Sobriety'
+  | 'Relationships';
+
 export interface PrayerItem {
   id: string;
   date: string;
   request: string;
-  category: 'Sobriety' | 'Healing' | 'Relationships' | 'Courage' | 'Peace' | 'Gratitude';
+  category: PrayerCategory;
   isAnswered: boolean;
   testimony?: string;
   answeredDate?: string;
+  scriptureRef?: string;
+}
+
+export interface DailyPrayerFocus {
+  dayNumber: number;
+  themeTitle: string;
+  scriptureRef: string;
+  scriptureText: string;
+  prayerPrompt: string;
+  source: 'step' | 'scripture-theme';
+  updatedAt: string;
 }
 
 export interface GratitudeEntry {
@@ -61,4 +82,4 @@ export interface MemoryVerse {
   theme: string;
 }
 
-export type ActiveTab = 'today' | 'library' | 'sanctuary' | 'features' | 'journal';
+export type ActiveTab = 'today' | 'prayer' | 'library' | 'sanctuary' | 'features' | 'journal';
